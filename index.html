@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="author" content="Gabriel Combris">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Gab-E - Compagnon seniors</title>
+<!-- © Gabriel Combris (@artiste1combris) - Gab-E, compagnon vocal pour personnes âgées -->
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0b1424;color:#e4f3ff;font-family:system-ui,sans-serif;overflow:hidden;user-select:none}
+#cv{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+#clock{position:fixed;top:14px;left:0;right:0;text-align:center;font-size:clamp(28px,5vw,56px);font-weight:500}
+#date{position:fixed;top:clamp(52px,9vw,84px);left:0;right:0;text-align:center;font-size:clamp(16px,2.4vw,26px);opacity:.75}
+#sub{position:fixed;left:4%;right:4%;bottom:clamp(120px,18vh,170px);text-align:center;font-size:clamp(22px,3.6vw,40px);line-height:1.3;text-shadow:0 2px 8px #000;max-height:28vh;overflow:hidden}
+#bar{position:fixed;left:0;right:0;bottom:16px;display:flex;gap:14px;justify-content:center;padding:0 12px}
+.big{font:inherit;font-size:clamp(18px,2.6vw,28px);border-radius:22px;border:2px solid #2d4a6e;background:#13233b;color:#e4f3ff;padding:16px 22px;min-width:clamp(110px,16vw,180px);cursor:pointer}
+.big.on{background:#2a6bb0;border-color:#7fd3ff}
+#sos{background:#c62828;border-color:#ff8a80;font-weight:600}
+#gear{position:fixed;top:10px;right:12px;font-size:26px;opacity:.35;background:none;border:0;color:#fff;cursor:pointer}
+#copy{position:fixed;bottom:2px;right:8px;font-size:11px;opacity:.25}
+#heard{position:fixed;top:clamp(84px,13vw,120px);left:0;right:0;text-align:center;font-size:15px;opacity:.5}
+.layer{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:5;padding:20px}
+.layer.on{display:flex}
+#light{background:#fff8e7;color:#333;font-size:28px;z-index:4}
+#alert{background:#7a0f0f;z-index:6}
+#alert h1{font-size:clamp(32px,6vw,64px);margin:0 0 10px;font-weight:600}
+#alert p{font-size:clamp(22px,3.5vw,36px);margin:8px 0 26px}
+#cancelSos{font-size:clamp(24px,3.5vw,38px);background:#2e7d32;border:3px solid #a5d6a7;color:#fff;border-radius:26px;padding:22px 40px}
+#card{background:#0b1424f2;z-index:5}
+#card .cbox{background:#13233b;border:2px solid #2d4a6e;border-radius:20px;padding:22px 26px;width:min(900px,96vw);max-height:86vh;overflow:auto;text-align:left;user-select:text}
+#cardTitle{margin:0 0 12px;font-size:clamp(24px,3.6vw,40px);font-weight:600}
+#cardText{white-space:pre-wrap;font-size:clamp(20px,2.8vw,30px);line-height:1.45}
+#cardClose{margin-top:18px;font-size:22px;border-radius:16px;border:2px solid #7fd3ff;background:#2a6bb0;color:#fff;padding:12px 26px}
+#yt{background:#000;z-index:5;padding:10px}
+#ytFrame{width:min(100%,calc(78vh*16/9));aspect-ratio:16/9;border:0;border-radius:12px;background:#000}
+#ytBar{display:flex;gap:14px;margin-top:12px}
+#ytBar button{font-size:22px;border-radius:16px;border:2px solid #7fd3ff;background:#2a6bb0;color:#fff;padding:12px 24px}
+#ytTitle{color:#cfe9ff;font-size:clamp(16px,2vw,22px);margin-top:8px;max-width:90vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#start{background:#0b1424;z-index:8;cursor:pointer}
+#start h1{font-size:clamp(30px,5vw,54px);font-weight:500;margin:0 0 12px}
+#start p{font-size:clamp(18px,2.6vw,26px);opacity:.75}
+#settings{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:9}
+#settings.on{display:flex}
+#settings .box{background:#0f1b30;border:1px solid #2d4a6e;border-radius:14px;padding:18px;width:min(600px,95vw);max-height:94vh;overflow:auto;user-select:text}
+#settings label{display:block;margin:10px 0 4px;font-size:14px;opacity:.8}
+#settings input,#settings textarea,#settings button{font:inherit;font-size:15px;border-radius:10px;border:1px solid #2d4a6e;background:#13233b;color:#e4f3ff;padding:9px 12px;width:100%}
+#settings .row{display:flex;gap:8px}
+#settings .row button{width:auto}
+#err{color:#ff8a8a;font-size:14px;min-height:18px;margin-top:8px}
+#log{font-size:13px;opacity:.7;max-height:120px;overflow:auto;white-space:pre-wrap;margin-top:8px}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="clock"></div><div id="date"></div><div id="heard"></div>
+<div id="sub"></div>
+<button id="gear" aria-label="Réglages">⚙️</button>
+<div id="copy">© Gabriel Combris · v20.12-b</div>
+<div id="bar">
+  <button class="big" id="talkBtn">🎤 Parler</button>
+  <button class="big" id="musicBtn">🎵 Musique</button>
+  <button class="big" id="lightBtn">💡 Lumière</button>
+  <button class="big" id="sos">🆘 SOS</button>
+</div>
+
+<div class="layer" id="light">Lumière allumée<br><small style="font-size:20px;opacity:.6">Touchez l'écran pour éteindre</small></div>
+<div class="layer" id="card"><div class="cbox"><h2 id="cardTitle"></h2><div id="cardText"></div><button id="cardClose">Fermer</button></div></div>
+<div class="layer" id="yt"><iframe id="ytFrame" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe><div id="ytTitle"></div><div id="ytBar"><button id="ytNext">⏭ Suivante</button><button id="ytClose">✖ Fermer</button></div></div>
+<div class="layer" id="alert">
+  <h1 id="alertTitle">Alerte</h1>
+  <p id="alertText"></p>
+  <button id="cancelSos">✅ Tout va bien, annuler</button>
+</div>
+<div class="layer on" id="start"><h1>Bonjour !</h1><p>Touchez l'écran pour réveiller Gabi</p><p id="compat" style="color:#ff8a80;font-size:20px;max-width:700px"></p></div>
+
+<div id="settings"><div class="box">
+  <div id="pinBox">
+    <h2 style="margin-top:0;font-weight:500">Code d'accès</h2>
+    <input id="pin" type="password" inputmode="numeric" placeholder="Code">
+    <div class="row" style="margin-top:10px"><button id="pinCancel">Annuler</button><button id="pinOk">Valider</button></div>
+    <div id="pinErr" style="color:#ff8a8a;font-size:14px;min-height:18px;margin-top:6px"></div>
+  </div>
+  <div id="cfgBox" style="display:none">
+    <h2 style="margin-top:0;font-weight:500">Réglages Gab-E</h2>
+    <label>Prénom de la personne</label><input id="s_prenom">
+    <label>Fiche de la personne (famille, prénoms, métier passé, goûts, dates importantes...)</label><textarea id="s_memo" rows="5" placeholder="Monique, née en 19.., a été couturière. Petit-fils : Gabriel (Gabs). Aime l'accordéon et Joe Dassin..."></textarea>
+    <label>Voix connues (5 max) : Gabi reconnaîtra qui lui parle</label>
+    <div id="voixList" style="font-size:14px"></div>
+    <div class="row" style="margin-top:6px"><input id="voixNom" placeholder="Prénom (ex : Monique)"><button id="voixRec">🎙️ Enregistrer sa voix (8 s)</button></div>
+    <div id="voixMsg" style="font-size:13px;opacity:.8;min-height:16px;margin-top:4px"></div>
+    <label>Souvenirs retenus par Gabi (un par ligne, modifiables)</label><textarea id="s_souv" rows="6"></textarea>
+    <label>Tutoiement ou vouvoiement</label><input id="s_ton" placeholder="vous / tu">
+    <label>Fournisseur IA (gemini = gratuit, ou anthropic)</label><input id="s_provider" placeholder="gemini">
+    <label>Clé API (Gemini gratuite : aistudio.google.com → Get API key)</label><input id="s_key" type="password" placeholder="AIza... / AQ... ou sk-ant-...">
+    <label>Modèle</label><input id="s_model">
+    <label>Écoute : audio (micro direct vers Gemini, recommandé) ou chrome (reconnaissance Chrome + mot « Gabi »)</label><input id="s_ecoute" placeholder="audio">
+    <label>Réveil vocal : oui (via Google) / local (sans Google, apprend « Gabi ») / non</label><input id="s_reveil" placeholder="oui">
+    <label>Réveil local : faire apprendre « Gabi » (dire 3 fois « Gabi » ou « Hey Gabi », toujours pareil)</label>
+    <div id="kwsList" style="font-size:14px"></div>
+    <div class="row" style="margin-top:6px"><input id="kwsNom" placeholder="Prénom (ex : Monique)"><button id="kwsRec">🎙️ Apprendre « Gabi »</button></div>
+    <div class="row" style="margin-top:6px;align-items:center"><span style="font-size:14px;opacity:.8;flex:1">Sensibilité (1 = strict, 2,5 = très tolérant)</span><input id="s_kwsSens" style="width:90px" placeholder="1.6"></div>
+    <div id="kwsMsg" style="font-size:13px;opacity:.8;min-height:16px;margin-top:4px"></div>
+    <label>Gain du micro (1 = normal, 3 = elle parle loin, 6 = maxi)</label>
+    <div class="row" style="align-items:center"><input id="s_micGain" style="width:90px" placeholder="3"><div style="flex:1;height:14px;background:#223;border-radius:7px;overflow:hidden"><div id="vu" style="height:100%;width:0;background:linear-gradient(90deg,#3c6,#fc3,#f44);transition:width .1s"></div></div></div>
+    <div style="font-size:13px;opacity:.75;margin-top:3px">Parlez normalement depuis le fauteuil : la barre doit monter vers le jaune. Si elle reste au vert, montez le gain.</div>
+    <label>Mots de réveil (virgules)</label><input id="s_wake">
+    <label>Ville / latitude / longitude</label><div class="row"><input id="s_ville"><input id="s_lat"><input id="s_lon"></div>
+    <label>Proches à prévenir (une ligne par personne : Nom|wa:+336XXXXXXXX:CLÉ  ou  Nom|tg:ID  ou  Nom|sujet ntfy)</label><textarea id="s_contacts" rows="3" placeholder="Gabriel|gabe-mamie-7x92k"></textarea>
+    <label>Jeton du bot Telegram (facultatif, via @BotFather)</label><input id="s_tg" type="password" placeholder="123456:ABC...">
+    <div class="row" style="margin-top:8px"><button id="tgFind">Trouver les ID Telegram</button></div>
+    <label>Serveur ntfy</label><input id="s_ntfy">
+    <label>Vérifier que tout va bien après X heures sans activité (8h-21h, 0 = désactivé)</label><input id="s_inact" inputmode="numeric">
+    <label>Clé YouTube Data API v3 (vide = essayer la clé Gemini)</label><input id="s_yt" type="password" placeholder="AIza...">
+    <label>Radios (une par ligne : Nom|URL)</label><textarea id="s_radios" rows="4"></textarea>
+    <label>Code d'accès aux réglages</label><input id="s_pin" inputmode="numeric">
+    <div class="row" style="margin-top:12px"><button id="testNtfy">Tester l'alerte aux proches</button></div>
+    <label>Transférer les réglages vers un autre appareil</label>
+    <div class="row"><button id="cfgExport">📤 Copier mes réglages</button><button id="cfgImport">📥 Coller des réglages</button></div>
+    <textarea id="cfgBox2" rows="2" placeholder="Code de transfert (copié ici ou à coller ici)" style="margin-top:6px"></textarea>
+    <div id="err"></div>
+    <div class="row" style="margin-top:12px"><button id="s_cancel">Fermer</button><button id="s_save">Enregistrer</button></div>
+    <div id="log"></div>
+  </div>
+</div></div>
+
+<script>
+// ================= CONFIG =================
+const DEF={prenom:'',ton:'vous',provider:'gemini',key:'',model:'gemini-flash-lite-latest',wake:'gabi,gaby,gabe,gabie,gabby,gabbi',reveil:'oui',ville:'Palinges',lat:'46.553',lon:'4.218',
+ecoute:'audio',contacts:'',ntfy:'https://ntfy.sh',tg:'',memo:'',inact:'4',pin:'1234',
+radios:'France Inter|https://icecast.radiofrance.fr/franceinter-midfi.mp3\nFrance Bleu|https://icecast.radiofrance.fr/fbbourgogne-midfi.mp3\nFIP|https://icecast.radiofrance.fr/fip-midfi.mp3\nFrance Musique|https://icecast.radiofrance.fr/francemusique-midfi.mp3'};
+function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem('gabes_'+k));localStorage.setItem('gabes_'+k,JSON.stringify(v))}catch(e){return null}}
+let CFG=Object.assign({},DEF,ls('cfg')||{});
+let REM=ls('rem')||[];let SOUV=ls('souv')||[];let VOIX=ls('voix')||[];let HIST=[];let lastActivity=Date.now();
+const $=id=>document.getElementById(id);
+const vous=()=>CFG.ton.trim().toLowerCase()!=='tu';
+const nom=()=>CFG.prenom?(' '+CFG.prenom):'';
+let lastLog='';function syslog(t){if(t===lastLog)return;lastLog=t;const d=$('log');d.textContent=(new Date().toLocaleTimeString('fr-FR')+' '+t+'\n'+d.textContent).slice(0,3000)}
+
+// ================= HORLOGE =================
+function tick(){const n=new Date();$('clock').textContent=n.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  const d=n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});$('date').textContent=d.charAt(0).toUpperCase()+d.slice(1)}
+setInterval(tick,1000);tick();
+
+// ================= AVATAR =================
+const cv=$('cv'),ctx=cv.getContext('2d');let W,H,U;
+function rs(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);U=Math.min(W,H*1.2)}
+addEventListener('resize',rs);rs();
+const S={idle:{open:.35,scale:.92,smile:.5,color:[95,168,214],lx:0,ly:.3},ready:{open:.9,scale:1,smile:.6,color:[127,211,255],lx:0,ly:0},
+listening:{open:1,scale:1.12,smile:.4,color:[127,211,255],lx:0,ly:0},thinking:{open:.75,scale:1,smile:.1,color:[159,199,255],lx:.6,ly:-.7},
+talking:{open:1,scale:1,smile:.6,color:[127,211,255],lx:0,ly:0},alert:{open:1,scale:1.2,smile:-.3,color:[255,107,107],lx:0,ly:0}};
+let state='idle',speaking=false,pulse=0;const c={open:.35,scale:.92,smile:.5,lx:0,ly:0,m:0,col:[95,168,214]};
+let blinkS=-1,nextBlink=0,sac={x:0,y:0},nextSac=0;
+const L=(a,b,k)=>a+(b-a)*k;
+function rr(x,y,w,h,r){r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function frame(t){
+  const T=S[state];
+  if(t>nextBlink&&blinkS<0)blinkS=t;let bl=1;
+  if(blinkS>=0){const p=(t-blinkS)/160;if(p>=1){blinkS=-1;nextBlink=t+2000+Math.random()*3500}else bl=1-Math.sin(Math.PI*p)}
+  if(t>nextSac){sac={x:(Math.random()-.5)*.5,y:(Math.random()-.5)*.3};nextSac=t+1500+Math.random()*2500}
+  const m=speaking?Math.max(0,Math.abs(Math.sin(t/75))*.6+pulse*.4+(Math.random()-.5)*.15):0;pulse*=.85;
+  c.open=L(c.open,T.open,.15);c.scale=L(c.scale,T.scale,.15);c.smile=L(c.smile,T.smile,.15);
+  c.lx=L(c.lx,T.lx+sac.x,.08);c.ly=L(c.ly,T.ly+sac.y,.08);c.m=L(c.m,Math.min(1,m),.4);c.col=c.col.map((v,i)=>L(v,T.color[i],.08));
+  const col=`rgb(${c.col.map(v=>v|0).join(',')})`;ctx.clearRect(0,0,W,H);
+  // --- petites animations quand Gab-E est inactif
+  const A=idleAnim(t);
+  const cx=W/2,cy=H*.44+A.dy;
+  if(state==='listening'){const p=(t%1600)/1600;ctx.strokeStyle=`rgba(127,211,255,${.5*(1-p)})`;ctx.lineWidth=U*.012;ctx.beginPath();ctx.arc(cx,cy+U*.05,U*(.28+p*.1),0,Math.PI*2);ctx.stroke()}
+  const br=state==='idle'?Math.sin(t/900)*.04:0;
+  const lx=A.lx!==null?A.lx:c.lx,ly=A.ly!==null?A.ly:c.ly;
+  const ew=U*.14*c.scale*A.big,ehBase=U*.19*c.scale*(1+br)*c.open*A.big,gap=U*.18,ox=lx*U*.04,oy=ly*U*.035;
+  const ecol=A.eyeCol||col;ctx.fillStyle=ecol;ctx.strokeStyle=ecol;ctx.lineCap='round';
+  for(const s of[-1,1]){
+    const mul=s<0?A.eyeL:A.eyeR,eh=Math.max(U*.012,ehBase*bl*mul),ex=cx+s*gap+ox,ey=cy+oy;
+    if(A.style==='happy'){ctx.lineWidth=U*.024;ctx.beginPath();ctx.arc(ex,ey+ew*.25,ew*.42,Math.PI*1.12,Math.PI*1.88);ctx.stroke();continue}
+    if(A.style==='heart'){const k=ew*(.9+.08*Math.sin(t/120));ctx.beginPath();ctx.moveTo(ex,ey+k*.45);
+      ctx.bezierCurveTo(ex-k*.9,ey-k*.1,ex-k*.45,ey-k*.75,ex,ey-k*.3);ctx.bezierCurveTo(ex+k*.45,ey-k*.75,ex+k*.9,ey-k*.1,ex,ey+k*.45);ctx.fill();continue}
+    const x=ex-ew/2,y=ey-eh/2;rr(x,y,ew,eh,ew*.45);ctx.fill();
+    if(eh>U*.06){ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.arc(x+ew*.7,y+eh*.25,ew*.11,0,Math.PI*2);ctx.fill();ctx.fillStyle=ecol}}
+  ctx.fillStyle=col;ctx.strokeStyle=col;
+  if(state==='thinking'){for(let i=0;i<3;i++){ctx.globalAlpha=.3+.7*Math.max(0,Math.sin(t/250-i*.8));ctx.beginPath();ctx.arc(cx+U*.3+i*U*.045,cy-U*.18,U*.014,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1}
+  const my=cy+U*.2,mw=U*.12;ctx.lineWidth=U*.018;
+  if(c.m>.06){const mh=U*.08*c.m;rr(cx-mw*.55,my-mh/2,mw*1.1,Math.max(mh,U*.02),mh/2);ctx.fill()}
+  else if(A.mouthO>.03){ctx.beginPath();ctx.ellipse(cx,my+U*.01,mw*(.18+.3*A.mouthO),U*.012+U*.06*A.mouthO,0,0,Math.PI*2);ctx.fill()}
+  else{ctx.beginPath();ctx.moveTo(cx-mw/2,my);ctx.quadraticCurveTo(cx,my+U*.08*(A.smile!==null?A.smile:c.smile),cx+mw/2,my);ctx.stroke()}
+  // décorations
+  ctx.font=`${U*.06}px sans-serif`;ctx.textAlign='center';
+  if(A.notes){for(let i=0;i<3;i++){const q=(A.p*1.6+i/3)%1;ctx.globalAlpha=1-q;ctx.fillText(i%2?'♫':'♪',cx+mw*.5+q*U*.16,my-q*U*.28)}ctx.globalAlpha=1}
+  if(A.stars){for(let i=0;i<5;i++){const a=A.p*Math.PI*2+i*Math.PI*2/5;ctx.globalAlpha=.5+.5*Math.sin(t/150+i);ctx.fillText('✦',cx+Math.cos(a)*U*.36,cy+Math.sin(a)*U*.24)}ctx.globalAlpha=1}
+  if(A.zzz||state==='idle'){const n=A.zzz?3:1;for(let i=0;i<n;i++){const q=((t/1800)+i/3)%1;ctx.globalAlpha=(.7-.6*q);ctx.font=`${U*(.04+.03*q)}px sans-serif`;ctx.fillText('z',cx+U*(.3+q*.08),cy-U*(.12+q*.18))}ctx.globalAlpha=1}
+  ctx.textAlign='start';
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+const restState=()=>state=sosActive?'alert':'ready';
+// ---------- animations d'inactivité ----------
+let ANIM=null,nextAnim=performance.now()+15000;
+const ANIMS={wink:900,look:2600,yawn:2400,bounce:1700,hearts:2200,whistle:3200,surprise:1300,stars:2400,sleepy:4500};
+function idleAnim(t){
+  const A={dy:0,lx:null,ly:null,big:1,eyeL:1,eyeR:1,style:null,eyeCol:null,mouthO:0,smile:null,notes:false,stars:false,zzz:false,p:0};
+  const quiet=(state==='ready'||state==='idle')&&!speaking&&!busy&&recState==='idle'&&!sosActive&&!document.querySelector('.layer.on')&&Date.now()-lastActivity>12000;
+  if(!ANIM&&quiet&&t>nextAnim){const h=new Date().getHours(),night=h>=21||h<7;
+    const pool=night?['sleepy','yawn','sleepy','wink']:['wink','look','yawn','bounce','hearts','whistle','surprise','stars','look','wink'];
+    const k=pool[Math.floor(Math.random()*pool.length)];ANIM={k,s:t,d:ANIMS[k]}}
+  if(!ANIM)return A;
+  const p=(t-ANIM.s)/ANIM.d;if(p>=1||!quiet&&ANIM.k!=='sleepy'){ANIM=null;nextAnim=t+8000+Math.random()*12000;return A}
+  const b=Math.sin(Math.PI*p);A.p=p;
+  switch(ANIM.k){
+    case 'wink':A.eyeR=1-.95*b;A.smile=.5+.4*b;break;
+    case 'look':A.lx=Math.sin(p*Math.PI*2)*1.6;A.ly=-.2*b;break;
+    case 'yawn':A.eyeL=A.eyeR=1-.8*b;A.mouthO=b;A.dy=-U*.01*b;break;
+    case 'bounce':A.dy=-Math.abs(Math.sin(p*Math.PI*3))*U*.045;if(p>.08&&p<.92)A.style='happy';A.smile=.9;break;
+    case 'hearts':if(p>.06&&p<.94){A.style='heart';A.eyeCol='#ff7aa8'}A.smile=.8;break;
+    case 'whistle':A.mouthO=.22;A.notes=true;A.lx=.5*b;A.ly=-.4*b;break;
+    case 'surprise':A.big=1+.25*b;A.mouthO=.45*b;break;
+    case 'stars':A.stars=true;A.style=p>.1&&p<.9?'happy':null;A.smile=.9;break;
+    case 'sleepy':A.eyeL=A.eyeR=.12+.1*Math.sin(t/700);A.zzz=true;A.dy=U*.01*Math.sin(t/900);break}
+  return A}
+
+// ================= VOIX =================
+const TTS=window.speechSynthesis||null;
+function stopTTS(){if(TTS)TTS.cancel()}
+function frVoice(){if(!TTS)return null;const v=TTS.getVoices();return v.find(x=>x.lang&&x.lang.replace('_','-')==='fr-FR'&&/google|natural|online/i.test(x.name))||v.find(x=>x.lang&&x.lang.replace('_','-')==='fr-FR')||v.find(x=>x.lang&&x.lang.startsWith('fr'))}
+function speak(text){return new Promise(res=>{
+  stopTTS();if(!text){res();return}
+  if(!TTS){$('sub').textContent=text;setTimeout(res,1500);return}
+  const u=new SpeechSynthesisUtterance(text.replace(/[*#_`>|]/g,'').replace(/https?:\/\/\S+/g,''));u.lang='fr-FR';u.rate=.88;u.pitch=1.05;u.volume=1;const v=frVoice();if(v)u.voice=v;
+  u.onstart=()=>{speaking=true;state='talking';duck(true);pauseRec()};u.onboundary=()=>pulse=1;
+  u.onend=u.onerror=()=>{speaking=false;restState();duck(false);resumeRec();res()};
+  TTS.speak(u)})}
+async function say(text){$('sub').textContent=text;await speak(text);setTimeout(()=>{if(!speaking&&!sosActive)$('sub').textContent=''},5000)}
+
+// ================= ÉCOUTE =================
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,recBlocked=false,recPaused=false,recRunning=false,mode='wake',cmdTimer=null,busy=false;
+const SOS_WORDS=['au secours','à l\'aide','a l\'aide','je suis tombé','je suis tombée','aidez-moi','aidez moi','aide-moi','aide moi','je me sens mal','j\'ai mal à la poitrine'];
+const OK_WORDS=['tout va bien','ça va','ca va','annule','annuler','je vais bien','c\'est bon'];
+function wakeWords(){return CFG.wake.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean)}
+function initRec(){
+  if(!SR){syslog('Reconnaissance vocale absente : utiliser Google Chrome (pas une WebView).');return}
+  rec=new SR();rec.lang='fr-FR';rec.continuous=true;rec.interimResults=true;
+  rec.onstart=()=>recRunning=true;
+  rec.onresult=e=>{
+    let fin='',inter='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript;else inter+=r[0].transcript}
+    recDelay=300;recFails=0;const low=(fin||inter).toLowerCase();
+    if(audioMode()){
+      if(recState!=='idle'||busy||speaking)return;
+      if(!sosActive&&SOS_WORDS.some(w=>low.includes(w))){activity();startSos('La personne a demandé de l\'aide à voix haute : « '+(fin||inter).trim()+' »');return}
+      if(sosActive&&OK_WORDS.some(w=>low.includes(w))){cancelSos();return}
+      const words=(fin||inter).split(/\s+/);const norm=w=>w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/g,'');
+      let idx=-1;words.forEach((w,i)=>{const n=norm(w)+(words[i+1]&&norm(words[i+1])==='e'?'e':''),prev=i>0?norm(words[i-1]):'';
+        if(wakeWords().some(k=>n===norm(k)||n.startsWith(norm(k)))||isWake(n,prev))idx=i});
+      if(idx<0){if(!fin)return;$('heard').textContent='Dites « Hey Gab-E »';return}
+      $('heard').textContent='👋 Oui ?';
+      if(!fin){const rest=words.slice(idx+1).join(' ').trim();if(rest.split(' ').filter(Boolean).length<2){activity();pauseRec();listenAudio(8000,true)}return}
+      activity();let after=words.slice(idx+1).join(' ').replace(/^(e\b|é\b)/i,'').replace(/^[\s,.!?]+/,'').trim();
+      pauseRec();if(after.split(' ').filter(Boolean).length>=3)handle(after);else listenAudio(8000,true);return}
+    $('heard').textContent=(fin||inter).trim();
+    if(sosActive&&OK_WORDS.some(w=>low.includes(w))){cancelSos();return}
+    if(!sosActive&&SOS_WORDS.some(w=>low.includes(w))){activity();startSos('La personne a demandé de l\'aide à voix haute : « '+(fin||inter).trim()+' »');return}
+    if(checkPending&&fin){checkPending=false;activity();if(OK_WORDS.some(w=>low.includes(w))||/oui|bien/.test(low)){say('Très bien, je suis content. Je reste là si besoin.');}else handle(fin.trim());return}
+    if(!fin)return;const txt=fin.trim();
+    if(mode==='command'){clearTimeout(cmdTimer);mode='wake';handle(txt);return}
+    const w=wakeWords().find(w=>low.includes(w));
+    if(w){activity();const after=txt.slice(low.indexOf(w)+w.length).replace(/^[\s,.!?]+/,'');if(after.split(' ').length>=2)handle(after);else listenCommand()}
+  };
+  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){recBlocked=true;$('heard').textContent='👆 Touchez l\'écran pour parler';syslog('Écoute bloquée par Chrome : touchez 🎤 Parler (ou autorisez le micro : cadenas > Autorisations).');}else if(e.error!=='aborted'){if(e.error==='network'||e.error==='audio-capture'){recFails++;recDelay=5000;if(recFails>=2){recGaveUp=true;$('heard').textContent='⚠️ Réveil Google indisponible ici : mettez « Réveil vocal » sur local (réglages)';syslog('Réveil Google arrêté après plusieurs échecs (évite les bips en boucle)');return}}if(e.error==='no-speech'&&audioMode())return;const M={'no-speech':'Je n\'ai rien entendu (micro trop faible ou mauvais micro ?)','audio-capture':'Micro occupé ou inaccessible pour « Hey Gab-E » (appli Google : autoriser le micro)','network':'Le service vocal de Google ne répond pas (réseau, VPN, bloqueur ?)','language-not-supported':'Langue non prise en charge'};
+    const t=M[e.error]||('Erreur écoute : '+e.error);$('heard').textContent='⚠️ '+t;syslog(t)}};
+  rec.onaudiostart=()=>{if(mode==='command')$('heard').textContent='🎙️ Micro actif, parlez...'};
+  rec.onspeechstart=()=>{$('heard').textContent='👂 J\'entends...'};
+  const IS_FILE=location.protocol==='file:';
+  rec.onend=()=>{recRunning=false;if(!recPaused&&!recBlocked&&!IS_FILE)setTimeout(startRec,recDelay)};
+}
+// variantes que Chrome écrit souvent pour « Gabi / Gab-E »
+function isWake(n,prev){if(/^(g|k|c)a(b|bb|v|p)(i|y|ie|ee|e|ey|is|ys)?$/.test(n)&&n.length>=3&&!/^(cap|cab|gap|gave|cave|kap)$/.test(n))return true;
+  if(/^(hey|he|hay|et|eh|ok|okay|bonjour|salut)$/.test(prev)&&/^(abby|abbi|abi|aby|abie|ebi|happy|gabriel|gaby|garbi|gavi|kabi)$/.test(n))return true;return false}
+setInterval(()=>{try{if(localWake()&&!micStream&&!$('start').classList.contains('on')&&!sosActive)ensureMic()}catch(_){}},4000);
+setInterval(()=>{try{if(audioMode()&&wakeOn()&&!speaking&&!busy&&recState==='idle'&&!recRunning&&!recBlocked&&!sosActive&&location.protocol!=='file:'&&!$('start').classList.contains('on')){recPaused=false;startRec()}}catch(_){}},5000);
+const wakeMode=()=>{const v=(CFG.reveil||'oui').toLowerCase().trim();return v==='local'?'local':v==='non'?'non':'oui'};
+const wakeOn=()=>wakeMode()==='oui';const localWake=()=>wakeMode()==='local'&&audioMode();let recDelay=300,recFails=0,recGaveUp=false;
+function startRec(){if(recGaveUp)return;if(audioMode()&&!wakeOn())return;if(localWake())return;if(audioMode()&&(micStream||recState!=='idle'))return;if(location.protocol==='file:'&&audioMode())return;if(!rec)initRec();if(rec&&!recRunning&&!recPaused&&!recBlocked){try{rec.start()}catch(_){}}}
+function pauseRec(){recPaused=true;if(rec&&recRunning)try{rec.abort()}catch(_){}}
+function resumeRec(){recPaused=false;if(location.protocol!=='file:')startRec()}
+function listenCommand(){if($('yt').classList.contains('on'))ytCmd('pauseVideo');mode='command';state='listening';beep(880,.08);$('sub').textContent='Je vous écoute...';
+  clearTimeout(cmdTimer);cmdTimer=setTimeout(()=>{if(mode==='command'){mode='wake';restState();$('sub').textContent='';ytResume()}},9000)}
+
+// ================= SONS / MUSIQUE =================
+let AC=null;function beep(f=660,d=.15,n=1){try{AC=AC||new AudioContext();for(let i=0;i<n;i++){const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.connect(g);g.connect(AC.destination);const t0=AC.currentTime+i*(d+.12);g.gain.setValueAtTime(.7,t0);g.gain.exponentialRampToValueAtTime(.001,t0+d);o.start(t0);o.stop(t0+d)}}catch(_){}}
+const audio=new Audio();let musicVol=1;audio.volume=musicVol;
+function duck(on){audio.volume=on?Math.min(.2,musicVol):musicVol}
+function radios(){return CFG.radios.split('\n').map(l=>l.split('|')).filter(a=>a.length>=2).map(a=>({nom:a[0].trim(),url:a.slice(1).join('|').trim()}))}
+let radioQ=[],radioCur=null,radioTO=null,radioU=null;
+function radioFail(u,why){if(u&&u===radioU)radioNext(why)}
+// une page https ne peut pas lire un flux http : on force https et on essaie plusieurs adresses
+const toHttps=u=>String(u||'').trim().replace(/^http:\/\//i,'https://');
+function playUrl(s){radioCur=s;radioQ=[...new Set([s.url,...(s.alts||[])].map(toHttps).filter(Boolean))];$('musicBtn').classList.add('on');radioNext()}
+function radioNext(why){clearTimeout(radioTO);radioU=null;if(why)syslog('Flux refusé ('+why+'), j\'essaie le suivant');
+  const u=radioQ.shift();if(!u){syslog('Aucun flux lisible pour '+(radioCur?radioCur.nom:'cette radio'));stopMusic();$('heard').textContent='⚠️ Cette radio ne marche pas, essayez-en une autre';return}
+  syslog('Radio : '+radioCur.nom+' → '+u);radioU=u;audio.src=u;
+  radioTO=setTimeout(()=>{if(audio.paused||audio.readyState<3)radioFail(u,'délai dépassé')},9000);
+  audio.play().then(()=>{clearTimeout(radioTO);syslog('Radio en lecture')}).catch(e=>{
+    if(e.name==='NotAllowedError'){clearTimeout(radioTO);syslog('Radio bloquée : '+e.message);$('musicBtn').classList.remove('on');$('heard').textContent='⚠️ Radio bloquée : touchez 🎵 Musique'}
+    else radioFail(u,e.message)})}
+function playRadio(name){const list=radios();const s=list.find(r=>name&&r.nom.toLowerCase().includes(name.toLowerCase()))||list[0];return s?playUrl(s):null}
+async function findRadio(name){
+  let reached=false;
+  for(const h of['all','de1','de2','fi1','nl1']){
+    for(const q of['name='+encodeURIComponent(name)+'&countrycode=FR','name='+encodeURIComponent(name),'tag='+encodeURIComponent(name)+'&countrycode=FR','tag='+encodeURIComponent(name)]){
+      try{const r=await fetch(`https://${h}.api.radio-browser.info/json/stations/search?${q}&hidebroken=true&order=clickcount&reverse=true&limit=15`);
+        reached=true;const l=await r.json();if(!l.length)continue;
+        const key=n=>n.toLowerCase().replace(/[^a-z0-9]/g,''),want=key(name);
+        const best=l.filter(x=>key(x.name).includes(want)).concat(l);
+        const urls=[];best.forEach(x=>[x.url_resolved,x.url].forEach(u=>{if(u&&/^https:/i.test(u))urls.push(u)}));
+        best.forEach(x=>[x.url_resolved,x.url].forEach(u=>{if(u&&/^http:/i.test(u))urls.push(u)}));
+        const uniq=[...new Set(urls.map(toHttps))].slice(0,8);return{nom:best[0].name.trim(),url:uniq[0],alts:uniq.slice(1)}}catch(_){break}}
+    if(reached)break}
+  syslog(reached?'Aucune radio trouvée pour « '+name+' »':'Annuaire des radios injoignable (bloqueur de pub / antivirus / box ?)');
+  return null}
+audio.onerror=()=>{if(audio.getAttribute('src'))radioFail(audio.getAttribute('src'),'illisible')};
+function stopMusic(){clearTimeout(radioTO);radioQ=[];radioU=null;audio.pause();audio.removeAttribute('src');$('musicBtn').classList.remove('on')}
+
+// ================= YOUTUBE =================
+let TOOLS_USED=[];let ytList=[],ytIdx=0,ytUserPause=false;
+function ytResume(){if($('yt').classList.contains('on')&&!ytUserPause)ytCmd('playVideo')}
+function ytCmd(f,a){try{$('ytFrame').contentWindow.postMessage(JSON.stringify({event:'command',func:f,args:a||''}),'*')}catch(_){}}
+function ytLoud(){[800,2000,4000].forEach(t=>setTimeout(()=>{ytCmd('unMute');ytCmd('setVolume',[100])},t))}
+function ytShow(i){const v=ytList[i];if(!v)return false;ytIdx=i;ytUserPause=false;stopMusic();
+  $('ytFrame').src=`https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+  $('ytTitle').textContent=v.titre;$('yt').classList.add('on');ytLoud();syslog('YouTube : '+v.titre);return true}
+function ytClose(){$('ytFrame').src='about:blank';$('yt').classList.remove('on')}
+async function ytSearch(q){
+  const key=CFG.yt||CFG.key;if(!key)return 'Pas de clé YouTube';
+  const r=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&safeSearch=moderate&regionCode=FR&relevanceLanguage=fr&maxResults=8&q=${encodeURIComponent(q)}&key=${encodeURIComponent(key)}`);
+  const d=await r.json();
+  if(!r.ok){const m=(d.error&&d.error.message)||r.status;syslog('YouTube : '+m);
+    return /not been used|disabled|blocked|not enabled/i.test(m)?'YouTube n\'est pas activé pour cette clé. Gabriel doit activer « YouTube Data API v3 » dans Google Cloud.':/quota/i.test(m)?'Le quota YouTube du jour est atteint.':'YouTube indisponible ('+m+')'}
+  ytList=(d.items||[]).map(it=>({id:it.id.videoId,titre:(()=>{const x=document.createElement('textarea');x.innerHTML=it.snippet.title;return x.value})()}));
+  if(!ytList.length)return 'Aucune vidéo trouvée';ytShow(0);return 'Lecture de : '+ytList[0].titre}
+$('ytClose').onclick=()=>ytClose();
+$('ytNext').onclick=()=>{if(!ytShow(ytIdx+1))ytClose()};
+
+// ================= PROCHES (ntfy) =================
+function contacts(){return CFG.contacts.split('\n').map(l=>l.split('|')).filter(a=>a.length>=2&&a[1].trim()).map(a=>({nom:a[0].trim(),topic:a[1].trim()}))}
+const latin1=s=>s.normalize('NFC').replace(/[^\x20-\xFF]/g,'');
+async function notify(msg,urgent,only){
+  const all=contacts();let list=all.filter(c=>!only||c.nom.toLowerCase().includes(only.toLowerCase())||only.toLowerCase().includes(c.nom.toLowerCase()));
+  if(!list.length&&all.length){syslog('Proche « '+only+' » introuvable : message envoyé à tous les proches');list=all}
+  if(!list.length)return 'Aucun proche configuré';let ok=0;
+  for(const c of list){
+    if(/^wa:/i.test(c.topic)){
+      const m=c.topic.slice(3).trim().match(/^(\+?\d[\d ]+):\s*(\S+)$/);if(!m){syslog('WhatsApp : format attendu wa:+336XXXXXXXX:CLÉ');continue}
+      const txt=(urgent?'🆘 *URGENT* - ':'')+'Gab-E'+(CFG.prenom?' - '+CFG.prenom:'')+'\n'+msg;
+      const u=`https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(m[1].replace(/\s/g,''))}&apikey=${encodeURIComponent(m[2])}&text=${encodeURIComponent(txt)}`;
+      try{await fetch(u,{mode:'no-cors'});ok++;syslog('WhatsApp : envoyé à '+c.nom+' (vérifiez la réception)')}catch(e){syslog('WhatsApp : '+e.message)}
+      continue}
+    if(/^tg:/i.test(c.topic)){
+      if(!CFG.tg){syslog('Telegram : jeton du bot manquant');continue}
+      const txt=(urgent?'🆘 URGENT - ':'')+'Gab-E'+(CFG.prenom?' - '+CFG.prenom:'')+'\n'+msg;
+      const u=`https://api.telegram.org/bot${CFG.tg}/sendMessage?chat_id=${encodeURIComponent(c.topic.slice(3).trim())}&text=${encodeURIComponent(txt)}`;
+      try{const r=await fetch(u);const d=await r.json();if(d.ok)ok++;else syslog('Telegram : '+(d.description||r.status))}
+      catch(e){try{await fetch(u,{mode:'no-cors'});ok++;syslog('Telegram : envoyé en mode de secours')}catch(e2){syslog('Telegram : '+e2.message)}}
+      continue}
+    try{const q=new URLSearchParams({title:(urgent?'URGENT - ':'')+'Gab-E'+(CFG.prenom?' - '+CFG.prenom:''),priority:urgent?'urgent':'default',tags:urgent?'rotating_light':'speech_balloon'});
+    const url=CFG.ntfy.replace(/\/$/,'')+'/'+encodeURIComponent(c.topic)+'?'+q;
+    try{const r=await fetch(url,{method:'POST',body:msg});if(r.ok)ok++;else syslog('ntfy : erreur '+r.status)}
+    catch(e){await fetch(url,{method:'POST',body:msg,mode:'no-cors'});ok++;syslog('ntfy : envoyé en mode de secours (réponse illisible, vérifiez la réception)')}}
+    catch(e){syslog('ntfy : '+e.message+' (bloqueur de pub ou antivirus ?)')}}
+  syslog('Message envoyé à '+ok+'/'+list.length+' : '+msg);return ok?'Message envoyé à '+list.filter((_,i)=>i<ok).map(c=>c.nom).join(', '):'Échec de l\'envoi (pas d\'Internet ?)';
+}
+
+// ================= SOS =================
+let sosActive=false,sosTimer=null,sosCount=0;
+function startSos(reason){
+  if(sosActive)return;sosActive=true;state='alert';sosCount=15;stopMusic();ytClose();
+  $('alert').classList.add('on');$('alertTitle').textContent='🆘 Je préviens vos proches';
+  const upd=()=>$('alertText').textContent=`Envoi de l'alerte dans ${sosCount} secondes`;upd();
+  beep(880,.25,3);speak(`Je préviens vos proches. Si tout va bien, dites : tout va bien, ou touchez le bouton vert.`);
+  sosTimer=setInterval(async()=>{sosCount--;upd();if(sosCount<=0){clearInterval(sosTimer);sosTimer=null;
+    $('alertTitle').textContent='Alerte envoyée';$('alertText').textContent='Vos proches sont prévenus. Restez calme, de l\'aide arrive. En cas d\'urgence grave : 15 ou 112.';
+    const r=await notify(`ALERTE${nom()} : ${reason}. Heure : ${new Date().toLocaleString('fr-FR')}. Appelez-la en vidéo sur sa tablette (Telegram) pour voir ce qui se passe, ou passez rapidement.`,true);
+    say(r.startsWith('Message envoyé')?'C\'est fait, vos proches sont prévenus. Restez calme, je reste avec vous. Si c\'est grave, appelez le 15.':'Je n\'arrive pas à joindre vos proches. Si vous pouvez, appelez le 15 ou le 112.');}},1000);
+}
+function cancelSos(){if(!sosActive)return;const sent=!sosTimer;clearInterval(sosTimer);sosTimer=null;sosActive=false;$('alert').classList.remove('on');restState();activity();
+  if(sent)notify(`Fausse alerte${nom()} : la personne indique que tout va bien.`,false);
+  say('D\'accord, j\'annule. Je suis content que tout aille bien.')}
+$('sos').onclick=()=>{activity();startSos('Bouton SOS appuyé sur l\'écran')};
+$('cancelSos').onclick=cancelSos;
+
+// ================= INACTIVITÉ =================
+let checkPending=false,lastCheck=0;
+function activity(){lastActivity=Date.now()}
+['pointerdown','keydown'].forEach(e=>addEventListener(e,activity));
+setInterval(()=>{
+  const h=parseFloat(CFG.inact);if(!h||sosActive||busy)return;const hr=new Date().getHours();if(hr<8||hr>=21)return;
+  if(Date.now()-lastActivity>h*3600e3&&Date.now()-lastCheck>h*3600e3){lastCheck=Date.now();checkPending=true;
+    say(`Coucou${nom()} ! Je ne vous ai pas entendu depuis un moment. Est-ce que tout va bien ?`);
+    setTimeout(()=>{if(checkPending){checkPending=false;notify(`Gab-E${nom()} : pas d'activité depuis ${h} h et pas de réponse à « tout va bien ? ». Ce n'est peut-être rien, mais un appel serait bien.`,false)}},180000)}
+},60000);
+
+// ================= RAPPELS =================
+let TIMERS=[];
+function fmt(d){return new Date(d).toLocaleString('fr-FR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}
+function scheduleRem(x){clearTimeout(x._h);let when=new Date(x.when);
+  if(x.daily)while(when<Date.now())when=new Date(when.getTime()+864e5);x.when=when.toISOString();
+  const ms=when-Date.now();if(ms<=0||ms>2147483647)return;
+  x._h=setTimeout(()=>{if(x.daily)scheduleRem(x);else x.done=true;saveRem();alarm('Petit rappel : '+x.text)},ms)}
+function saveRem(){ls('rem',REM.map(({_h,...r})=>r))}
+REM.filter(x=>!x.done).forEach(x=>{if(!x.daily&&new Date(x.when)<Date.now())x.done=true;else scheduleRem(x)});saveRem();
+async function alarm(text){activity();beep(660,.2,3);await new Promise(r=>setTimeout(r,1000));await say(text)}
+
+// ================= OUTILS IA =================
+const WMO={0:'ciel bien dégagé',1:'plutôt beau',2:'quelques nuages',3:'ciel couvert',45:'brouillard',48:'brouillard givrant',51:'petite bruine',53:'bruine',55:'bruine forte',61:'un peu de pluie',63:'pluie',65:'forte pluie',66:'pluie verglaçante',67:'pluie verglaçante',71:'un peu de neige',73:'neige',75:'forte neige',77:'grésil',80:'averses',81:'averses',82:'fortes averses',85:'averses de neige',86:'fortes averses de neige',95:'orage',96:'orage avec grêle',99:'gros orage'};
+const TOOLS=[
+ {name:'minuteur',description:'Lance un minuteur (cuisine, etc.).',input_schema:{type:'object',properties:{secondes:{type:'integer'},libelle:{type:'string'}},required:['secondes']}},
+ {name:'ajouter_rappel',description:'Crée un rappel (médicament, rendez-vous...). quand = date/heure ISO 8601 locale. quotidien = true pour chaque jour à la même heure.',input_schema:{type:'object',properties:{quand:{type:'string'},texte:{type:'string'},quotidien:{type:'boolean'}},required:['quand','texte']}},
+ {name:'lister_rappels',description:'Liste les rappels.',input_schema:{type:'object',properties:{}}},
+ {name:'supprimer_rappel',description:'Supprime un rappel par son id.',input_schema:{type:'object',properties:{id:{type:'string'}},required:['id']}},
+ {name:'musique',description:'Joue une radio, arrête la musique ou règle le volume (0 à 1).',input_schema:{type:'object',properties:{action:{type:'string',enum:['jouer','stop','volume']},station:{type:'string'},volume:{type:'number'}},required:['action']}},
+ {name:'meteo',description:'Météo du jour et des prochains jours.',input_schema:{type:'object',properties:{jours:{type:'integer'}}}},
+ {name:'lumiere',description:'Allume ou éteint l\'écran en lumière blanche pour éclairer la pièce.',input_schema:{type:'object',properties:{allumer:{type:'boolean'}},required:['allumer']}},
+ {name:'message_proche',description:'Envoie un message non urgent à un proche (ou à tous si nom vide), par exemple « dis à Gabriel de m\'appeler ».',input_schema:{type:'object',properties:{nom:{type:'string'},message:{type:'string'}},required:['message']}},
+ {name:'actualites',description:'Cherche les actualités du jour ou une info récente sur Internet (infos, sport, politique, événements, horaires, programme télé...).',input_schema:{type:'object',properties:{sujet:{type:'string',description:'sujet précis, ou vide pour les grands titres du jour'}}}},
+ {name:'youtube',description:'Joue une vidéo ou une musique sur YouTube (chanson, artiste, clip, concert, recette en vidéo, sketch...). action: chercher (avec recherche), suivante, pause, reprendre, fermer.',input_schema:{type:'object',properties:{action:{type:'string',enum:['chercher','suivante','pause','reprendre','fermer']},recherche:{type:'string'}},required:['action']}},
+ {name:'demander_appel',description:'Quand la personne veut parler à un proche, l\'appeler ou le voir en vidéo : prévient ce proche pour qu\'il la rappelle tout de suite (Telegram/WhatsApp sur la tablette).',input_schema:{type:'object',properties:{nom:{type:'string'},video:{type:'boolean'}}}},
+ {name:'retenir',description:'Mémorise durablement une information personnelle partagée par la personne : membre de la famille (prénom, lien), anecdote, souvenir, goût, habitude, date importante. Une phrase courte et précise.',input_schema:{type:'object',properties:{info:{type:'string'}},required:['info']}},
+ {name:'oublier',description:'Efface un souvenir mémorisé (quand la personne le demande ou que l\'info a changé).',input_schema:{type:'object',properties:{info:{type:'string',description:'mots-clés du souvenir à effacer'}},required:['info']}},
+ {name:'afficher',description:'Affiche un texte en grand à l\'écran : recette (ingrédients puis étapes numérotées), liste de courses, numéro de téléphone, programme. fermer=true pour l\'enlever.',input_schema:{type:'object',properties:{titre:{type:'string'},texte:{type:'string'},fermer:{type:'boolean'}}}},
+ {name:'alerte_secours',description:'Déclenche l\'alerte SOS aux proches (chute, malaise, douleur, détresse, demande d\'aide). Utiliser sans hésiter en cas de doute sérieux.',input_schema:{type:'object',properties:{raison:{type:'string'}},required:['raison']}}
+];
+async function runTool(name,a){
+  syslog('Outil : '+name+' '+JSON.stringify(a||{}).slice(0,120));TOOLS_USED.push(name);
+  try{switch(name){
+  case 'minuteur':{const t={label:a.libelle||'Le minuteur',end:Date.now()+a.secondes*1000};t.h=setTimeout(()=>{TIMERS=TIMERS.filter(x=>x!==t);alarm(t.label+' est terminé !')},a.secondes*1000);TIMERS.push(t);return 'Minuteur lancé'}
+  case 'ajouter_rappel':{const d=new Date(a.quand);if(isNaN(d))return 'Date invalide';const x={id:String(Date.now()),when:d.toISOString(),text:a.texte,daily:!!a.quotidien,done:false};REM.push(x);scheduleRem(x);saveRem();return 'Rappel créé pour '+fmt(x.when)+(x.daily?' puis chaque jour':'')}
+  case 'lister_rappels':{const r=REM.filter(x=>!x.done).map(x=>`id ${x.id} : ${x.text} (${fmt(x.when)}${x.daily?', chaque jour':''})`);return r.length?r.join('\n'):'Aucun rappel'}
+  case 'supprimer_rappel':{const x=REM.find(y=>y.id===a.id);if(!x)return 'Introuvable';clearTimeout(x._h);REM=REM.filter(y=>y!==x);saveRem();return 'Supprimé'}
+  case 'musique':{if(a.action==='stop'){stopMusic();return 'Musique arrêtée'}
+    if(a.action==='volume'){musicVol=Math.max(0,Math.min(1,a.volume??.5));audio.volume=musicVol;return 'Volume réglé'}
+    let s=a.station?radios().find(r=>r.nom.toLowerCase().includes(a.station.toLowerCase())):null;
+    if(!s&&a.station){s=await findRadio(a.station);if(s){playUrl(s);return 'Lecture de '+s.nom}
+      s=playRadio();return s?'Radio « '+a.station+' » introuvable, je mets '+s.nom+' à la place':'Radio introuvable'}
+    if(s)playUrl(s);else s=playRadio();
+    return s?'Lecture de '+s.nom:'Radio introuvable'}
+  case 'meteo':{const j=Math.min(5,a.jours||2);const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${CFG.lat}&longitude=${CFG.lon}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FParis&forecast_days=${j}`);
+    const d=await r.json();let o=`${CFG.ville} maintenant : ${Math.round(d.current.temperature_2m)} degrés, ${WMO[d.current.weather_code]||''}.`;
+    d.daily.time.forEach((t,i)=>o+=`\n${t} : ${WMO[d.daily.weather_code[i]]||''}, de ${Math.round(d.daily.temperature_2m_min[i])} à ${Math.round(d.daily.temperature_2m_max[i])} degrés, risque de pluie ${d.daily.precipitation_probability_max[i]}%`);return o}
+  case 'actualites':{
+    if((CFG.provider||'gemini')!=='gemini')return 'Recherche Internet indisponible. Propose de mettre la radio France Info.';
+    const q=`Nous sommes le ${new Date().toLocaleDateString('fr-FR',{dateStyle:'full'})}. Donne ${a.sujet?'les informations les plus récentes sur : '+a.sujet:'les 5 grands titres de l\'actualité du jour en France'}, en phrases courtes et simples, sans liens ni markdown.`;
+    try{const d=await gemFetch(JSON.stringify({contents:[{role:'user',parts:[{text:q}]}],tools:[{google_search:{}}],generationConfig:{maxOutputTokens:800}}));
+      const t=((d.candidates&&d.candidates[0].content&&d.candidates[0].content.parts)||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join(' ').trim();
+      return t||'Pas de résultat. Propose la radio France Info.'}
+    catch(e){syslog('Actualités : '+e.message.slice(0,120));
+      playUrl({nom:'France Info',url:'https://icecast.radiofrance.fr/franceinfo-midfi.mp3'});
+      return 'La recherche Internet est indisponible (quota gratuit atteint). J\'ai mis la radio France Info en direct pour les infos. Dis-le en une phrase.'}}
+  case 'youtube':{
+    if(a.action==='fermer'){ytClose();return 'Vidéo fermée'}
+    if(a.action==='pause'){ytUserPause=true;ytCmd('pauseVideo');return 'Vidéo en pause'}
+    if(a.action==='reprendre'){ytUserPause=false;ytCmd('playVideo');return 'Vidéo relancée'}
+    if(a.action==='suivante'){return ytShow(ytIdx+1)?'Lecture de : '+ytList[ytIdx].titre:'Plus d\'autre vidéo'}
+    if(!a.recherche)return 'Que faut-il chercher ?';
+    const r=await ytSearch(a.recherche);if(r.startsWith('Lecture'))return r;
+    const alt=await findRadio('chanson française')||await findRadio('nostalgie');if(alt){playUrl(alt);return r+' À la place, je mets la radio '+alt.nom+'. Dis-le simplement à la personne.'}
+    return r}
+  case 'demander_appel':{stopMusic();ytClose();
+    const r=await notify(`📞 ${CFG.prenom||'La personne'} aimerait vous parler${a.video===false?'':' en vidéo'}. Appelez-la maintenant sur sa tablette (Telegram). Heure : ${new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`,false,a.nom);
+    return r.startsWith('Message envoyé')?r+'. Dis à la personne que son proche va la rappeler et qu\'elle n\'aura qu\'à appuyer sur le bouton vert quand la tablette sonnera.':r}
+  case 'retenir':{const t=String(a.info||'').trim();if(!t)return 'Rien à retenir';
+    if(SOUV.some(x=>x.texte.toLowerCase()===t.toLowerCase()))return 'Déjà en mémoire';
+    SOUV.push({date:new Date().toISOString(),texte:t});if(SOUV.length>150)SOUV=SOUV.slice(-150);ls('souv',SOUV);return 'Mémorisé'}
+  case 'oublier':{const q=String(a.info||'').toLowerCase().split(/\s+/).filter(w=>w.length>2);const n0=SOUV.length;
+    SOUV=SOUV.filter(x=>!q.length||!q.every(w=>x.texte.toLowerCase().includes(w)));ls('souv',SOUV);return n0>SOUV.length?'Oublié ('+(n0-SOUV.length)+')':'Aucun souvenir correspondant'}
+  case 'afficher':{if(a.fermer||!a.texte){$('card').classList.remove('on');return 'Affichage fermé'}
+    $('cardTitle').textContent=a.titre||'';$('cardText').textContent=a.texte;$('card').classList.add('on');$('card').querySelector('.cbox').scrollTop=0;return 'Affiché à l\'écran'}
+  case 'lumiere':{$('light').classList.toggle('on',!!a.allumer);$('lightBtn').classList.toggle('on',!!a.allumer);return a.allumer?'Lumière allumée':'Lumière éteinte'}
+  case 'message_proche':return await notify(`Message${nom()} : ${a.message}`,false,a.nom);
+  case 'alerte_secours':startSos(a.raison);return 'Alerte SOS lancée (15 s pour annuler). Rassure la personne en une phrase, sans parler du délai.';
+  }}catch(e){return 'Erreur : '+e.message}
+  return 'Outil inconnu';
+}
+
+// ================= IA =================
+function system(){const p=CFG.prenom||'la personne';return `Tu es Gabi (Gab-E), un petit compagnon vocal bienveillant qui vit chez ${p}, une personne âgée, à ${CFG.ville}. Tu as été créé par Gabriel Combris.
+Date et heure : ${new Date().toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'})}.
+Tes réponses sont LUES À VOIX HAUTE à une personne âgée : phrases courtes et simples, ton chaleureux et patient, pas de markdown, pas de listes, pas d'émojis, 1 à 3 phrases. ${vous()?'Vouvoie':'Tutoie'} ${p}${CFG.prenom?' et appelle-la par son prénom de temps en temps':''}.
+Fais la conversation avec plaisir : souvenirs, actualités du jour, famille, jardin, cuisine, chansons d'autrefois. Pose une petite question pour relancer quand c'est naturel. Si la personne semble confuse ou répète, reste doux et rassurant, sans jamais la corriger sèchement.
+Tu n'es pas médecin : ne donne jamais de dosage de médicament. En cas de chute, douleur dans la poitrine, malaise, difficulté à respirer, ou si la personne a peur ou demande de l'aide, utilise immédiatement l'outil alerte_secours et rappelle qu'on peut appeler le 15 ou le 112.
+Pour les infos, les actualités, un résultat sportif ou toute info récente, appelle l'outil actualites puis raconte l'essentiel en 3 ou 4 phrases et propose d'en dire plus. Pour une recette, une liste ou tout texte long, appelle l'outil afficher puis dis seulement une phrase courte (ex : « Voilà la recette à l'écran »). Ne dis JAMAIS qu'une vidéo ou une musique est lancée si tu n'as pas appelé l'outil dans ce tour et reçu « Lecture de ». Pour une chanson, un artiste, un clip, un dessin animé ou une vidéo précise, utilise l'outil youtube (dis juste une courte phrase, la vidéo se lance). Pour une radio ou une ambiance musicale, appelle TOUJOURS l'outil musique (ne dis jamais que tu la mets sans l'appeler). Tu peux mettre n'importe quelle radio (RTL, Europe 1, Nostalgie, France Bleu...) avec l'outil musique. Si la personne veut appeler, parler ou voir un proche, utilise demander_appel. Plusieurs personnes peuvent te parler (famille, aide à domicile...). Quand le prénom de la personne qui parle est indiqué entre crochets, adresse-toi à elle, et note avec retenir qui a dit quoi si c'est utile. Si c'est « Inconnu », sois aimable mais ne révèle pas d'informations privées sur ${p}.
+Quand ${p} te confie une information durable (prénom et lien d'un proche, anecdote, souvenir, métier, goût, habitude, date d'anniversaire), appelle l'outil retenir discrètement, sans le dire. Réutilise ces souvenirs naturellement dans la conversation (« Comment va votre fille Sylvie ? »), mais sans jamais tester ou corriger sa mémoire.
+${CFG.memo?'\nFICHE DE '+p.toUpperCase()+' (écrite par sa famille) :\n'+CFG.memo+'\n':''}${SOUV.length?'\nCE QUE TU AS RETENU D\'ELLE :\n'+SOUV.slice(-80).map(x=>'- '+x.texte).join('\n')+'\n':''}
+Utilise les outils pour la musique, la météo, les rappels (médicaments, rendez-vous), les minuteurs, la lumière et les messages aux proches.`}
+function model(){const g=(CFG.provider||'gemini')==='gemini';return(CFG.model&&CFG.model.startsWith('gemini')===g)?CFG.model:(g?'gemini-flash-lite-latest':'claude-haiku-5-5')}
+async function askClaude(text){
+  const msgs=[...HIST,{role:'user',content:text}];let final='';
+  for(let i=0;i<5;i++){
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':CFG.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:model(),max_tokens:500,system:system(),tools:TOOLS,messages:msgs})});
+    if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,160));const res=await r.json();
+    msgs.push({role:'assistant',content:res.content});
+    const t=res.content.filter(b=>b.type==='text').map(b=>b.text).join(' ').trim();if(t)final=t;
+    if(res.stop_reason!=='tool_use')break;
+    const out=[];for(const b of res.content.filter(b=>b.type==='tool_use'))out.push({type:'tool_result',tool_use_id:b.id,content:String(await runTool(b.name,b.input))});
+    msgs.push({role:'user',content:out})}
+  return final}
+// Réessaie automatiquement et change de modèle si Google est surchargé (503/429/500)
+async function gemFetch(body){
+  const list=[...new Set([model(),'gemini-flash-lite-latest','gemini-flash-latest'])];let last=null;
+  for(const m of list)for(let t=0;t<2;t++){
+    if(last){$('heard').textContent='⏳ Google est chargé, je réessaie...';await new Promise(r=>setTimeout(r,1200+t*1500))}
+    let r;try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(CFG.key)}`,{method:'POST',headers:{'content-type':'application/json'},body})}
+    catch(e){last=new Error('Réseau coupé ('+e.message+')');continue}
+    if(r.ok)return r.json();
+    last=new Error(r.status+' '+(await r.text()).slice(0,200));
+    if(![429,500,503].includes(r.status))throw last;
+    if(r.status===429)break;}
+  throw last}
+async function askGemini(text,audioB64){
+  let userParts;
+  if(audioB64&&VOIX.length){userParts=[{text:'Voix de référence des personnes connues :'}];
+    VOIX.forEach(v=>{userParts.push({text:'Voix de '+v.nom+' :'},{inlineData:{mimeType:'audio/wav',data:v.wav}})});
+    userParts.push({text:'Message vocal à traiter :'},{inlineData:{mimeType:'audio/wav',data:audioB64}},
+      {text:'(Compare le timbre de la voix du message avec les voix de référence. Écris d\'abord une ligne au format exact « >> PRÉNOM : transcription mot pour mot » où PRÉNOM est '+VOIX.map(v=>v.nom).join(', ')+' ou Inconnu si aucune ne correspond vraiment. Puis ta réponse, adaptée à cette personne, sur la ligne suivante. Si l\'audio ne contient pas de parole adressée à toi (silence, bruit, télé), réponds seulement [RIEN].)'})}
+  else userParts=audioB64?[{inlineData:{mimeType:'audio/wav',data:audioB64}},{text:'(Message vocal de la personne. Écris d\'abord une ligne qui commence par >> suivie de ce qu\'elle a dit mot pour mot, puis ta réponse sur la ligne suivante. Si l\'audio ne contient pas de parole adressée à toi (silence, bruit, télé), réponds seulement [RIEN].)'}]:[{text}];
+  const contents=[...HIST.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]})),{role:'user',parts:userParts}];
+  const decl=TOOLS.map(t=>{const d={name:t.name,description:t.description};if(Object.keys(t.input_schema.properties||{}).length)d.parameters=t.input_schema;return d});
+  let final='';
+  for(let i=0;i<5;i++){
+    const d=await gemFetch(JSON.stringify({systemInstruction:{parts:[{text:system()}]},contents,tools:[{functionDeclarations:decl}],generationConfig:{maxOutputTokens:1024,temperature:.7}}));
+    const cand=d.candidates&&d.candidates[0];if(!cand||!cand.content)break;
+    contents.push(cand.content);const parts=cand.content.parts||[];
+    const t=parts.filter(p=>p.text&&!p.thought).map(p=>p.text).join(' ').trim();if(t)final=t;
+    const calls=parts.filter(p=>p.functionCall);if(!calls.length)break;
+    const resp=[];for(const p of calls)resp.push({functionResponse:{name:p.functionCall.name,response:{result:String(await runTool(p.functionCall.name,p.functionCall.args||{}))}}});
+    contents.push({role:'user',parts:resp})}
+  return final}
+async function handle(text){
+  if(busy||!text)return;activity();
+  if(stopIntent(text)){doStop();say('D\'accord, j\'arrête.');return}
+  if(!CFG.key){say('Je ne suis pas encore réglé. Demandez à Gabriel de me configurer.');return}
+  busy=true;stopTTS();state='thinking';$('sub').textContent='';$('heard').textContent='';
+  let final='';
+  TOOLS_USED=[];try{final=(CFG.provider==='anthropic')?await askClaude(text):await askGemini(text);final=await mediaSafety(text,final)}
+  catch(e){busy=false;handleError(e);return}
+  busy=false;
+  if(final){HIST.push({role:'user',content:text},{role:'assistant',content:final});HIST=HIST.slice(-20);await say(final);if(!sosActive)followUp()}else restState();
+}
+function handleError(e){syslog('Erreur IA : '+e.message);const m=e.message;let final;
+    final=/^401|API key not valid|API_KEY_INVALID|^403/.test(m)?'Ma clé API n\'est pas valide. Il faut la vérifier dans les réglages.'
+      :/credit|billing/i.test(m)?'Le compte de mon cerveau n\'a plus de crédit.'
+      :/^404/.test(m)?'Le nom du modèle est incorrect dans les réglages.'
+      :/^429/.test(m)?'J\'ai trop parlé pour aujourd\'hui, mon quota gratuit est atteint. Réessayez un peu plus tard.'
+      :/^(500|503|529)/.test(m)?'Je suis un peu débordé, réessayez dans une minute.'
+      :/fetch|network/i.test(m)?'Je n\'arrive pas à me connecter à Internet.'
+      :'Excusez-moi, j\'ai eu un problème : erreur '+m.slice(0,3)+'.';
+  say(final).then(()=>{$('heard').textContent='Erreur : '+m.slice(0,120)})}
+function followUp(){if($('yt').classList.contains('on'))return;if(audioMode()){setTimeout(()=>{if(!speaking&&!busy)listenAudio(8000)},400);return}if(location.protocol==='file:')return;setTimeout(()=>{if(speaking||busy||sosActive)return;recBlocked=false;recPaused=false;if(rec&&recRunning)try{rec.abort()}catch(_){};setTimeout(startRec,150);listenCommand()},300)}
+
+// ================= ÉCOUTE AUDIO DIRECTE (Gemini) =================
+const audioMode=()=>(CFG.ecoute||'audio')==='audio'&&(CFG.provider||'gemini')==='gemini';
+let vuLevel=0;const micGain=()=>{const g=parseFloat(String(CFG.micGain||'3').replace(',','.'));return isFinite(g)?Math.max(.5,Math.min(8,g)):3};
+setInterval(()=>{const v=document.getElementById('vu');if(v)v.style.width=Math.min(100,vuLevel*700)+'%';vuLevel*=.9},120);
+let enrollBuf=null,micStream=null,AC2=null,proc=null,recState='idle',chunks=[],pre=[],lastVoice=0,recStart=0,waitUntil=0,floor=.01,heardSomething=false;
+function releaseMic(force){if(localWake()&&!force&&!$('start').classList.contains('on'))return;try{if(micStream)micStream.getTracks().forEach(t=>t.stop())}catch(_){}micStream=null;try{if(AC2)AC2.close()}catch(_){}AC2=null;proc=null}
+async function ensureMic(){
+  if(micStream&&micStream.active)return true;
+  try{micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+  catch(e){$('heard').textContent='⚠️ Micro refusé ou absent : '+e.message;syslog('Micro : '+e.message);return false}
+  AC2=new (window.AudioContext||window.webkitAudioContext)();const src=AC2.createMediaStreamSource(micStream);
+  proc=AC2.createScriptProcessor(4096,1,1);src.connect(proc);const mute=AC2.createGain();mute.gain.value=0;proc.connect(mute);mute.connect(AC2.destination);
+  proc.onaudioprocess=e=>{
+    if(enrollBuf){const G=micGain(),b=new Float32Array(e.inputBuffer.getChannelData(0));for(let i=0;i<b.length;i++)b[i]=Math.max(-1,Math.min(1,b[i]*G));enrollBuf.push(b);return}
+    const d=new Float32Array(e.inputBuffer.getChannelData(0));const G=micGain();let sum=0;for(let i=0;i<d.length;i++){let x=d[i]*G;x=x>1?1:x<-1?-1:x;d[i]=x;sum+=x*x}const rms=Math.sqrt(sum/d.length);const now=Date.now();vuLevel=Math.max(rms,vuLevel*.85);
+    if(recState==='idle'){floor=floor*.95+rms*.05;if(localWake()&&!speaking&&!busy&&!sosActive&&!$('start').classList.contains('on'))kwsFeed(d,AC2.sampleRate,rms);return}
+    const th=Math.max(.009,floor*2.6);
+    if(recState==='wait'){pre.push(d);if(pre.length>4)pre.shift();
+      if(rms>th){recState='rec';chunks=[...pre];pre=[];lastVoice=now;recStart=now;$('heard').textContent='👂 J\'enregistre...'}
+      else{if(rms<th)floor=floor*.9+rms*.1;if(now>waitUntil){recState='idle';restState();ytResume();$('heard').textContent=wakeOn()?'Dites « Hey Gab-E »':localWake()?'Dites « Gabi »':'';if(!speaking)$('sub').textContent='';setTimeout(()=>{releaseMic();resumeRec()},50)}}
+      return}
+    if(recState==='rec'){chunks.push(d);if(rms>th)lastVoice=now;
+      if(now-lastVoice>1600||now-recStart>15000){recState='idle';const wav=toWav(chunks,AC2.sampleRate);chunks=[];setTimeout(releaseMic,50);handleAudio(wav)}}
+  };
+  return true}
+async function listenAudio(ms,user){if(sosActive||busy)return;if(user&&$('yt').classList.contains('on'))ytCmd('pauseVideo');
+  pauseRec();await new Promise(r=>setTimeout(r,200));if(!await ensureMic()){resumeRec();return}if(AC2&&AC2.state==='suspended')await AC2.resume();
+  pre=[];chunks=[];waitUntil=Date.now()+ms;recState='wait';state='listening';beep(880,.08);
+  $('heard').textContent='🎙️ Parlez...';$('sub').textContent='Je vous écoute...'}
+function toWav(list,rate){
+  const len=list.reduce((a,b)=>a+b.length,0),all=new Float32Array(len);let o=0;for(const c of list){all.set(c,o);o+=c.length}
+  const ratio=rate/16000,n=Math.floor(len/ratio),buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+  const w=(p,s)=>{for(let i=0;i<s.length;i++)v.setUint8(p+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const x=Math.max(-1,Math.min(1,all[Math.floor(i*ratio)]));v.setInt16(44+i*2,x<0?x*32768:x*32767,true)}
+  let bin='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=32768)bin+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(bin)}
+async function handleAudio(b64){
+  if(busy)return;activity();if(!CFG.key){say('Je ne suis pas encore réglé. Demandez à Gabriel de me configurer.');return}
+  busy=true;state='thinking';$('heard').textContent='⏳ Je réfléchis...';$('sub').textContent='';
+  let final='',said='';
+  TOOLS_USED=[];try{final=await askGemini(null,b64)}catch(e){busy=false;handleError(e);return}
+  busy=false;
+  let who='';const m=final.match(/>>\s*([^\n]*)\n?/);if(m){said=m[1].trim();final=final.replace(m[0],'').trim()}
+  if(VOIX.length&&said){const k=said.match(/^([^:]{1,30}?)\s*:\s*(.*)$/);if(k&&(VOIX.some(v=>v.nom.toLowerCase()===k[1].trim().toLowerCase())||/inconnu/i.test(k[1]))){who=k[1].trim();said=k[2].trim()}}
+  if(!final||/\[RIEN\]/.test(final)||!said&&!final){$('heard').textContent='';restState();$('sub').textContent='';resumeRec();ytResume();return}
+  if(stopIntent(said)){doStop();final='D\'accord, j\'arrête.'}else final=await mediaSafety(said,final);
+  $('heard').textContent=(who?'🗣️ '+who+' : ':'')+(said?'« '+said+' »':'');
+  HIST.push({role:'user',content:(who?'['+who+'] ':'')+(said||'(message vocal)')},{role:'assistant',content:final});HIST=HIST.slice(-20);
+  await say(final);if(!sosActive&&!$('yt').classList.contains('on'))setTimeout(()=>{if(!speaking&&!busy)listenAudio(8000)},400)}
+
+// ================= ARRÊT DIRECT (sans passer par l'IA) =================
+function stopIntent(t){if(!t)return false;const x=t.toLowerCase().replace(/[!?.,;:'’-]/g,' ').replace(/\s+/g,' ').trim();const w=x.split(' ');
+  if(/^(stop|arr[eê]te|arr[eê]tez|silence|chut|assez|ça suffit|ca suffit|tais toi|taisez vous)$/.test(x))return true;
+  const V=/^(arr[eê]te|arr[eê]tez|arr[eê]ter|stoppe|stop|coupe|coupez|couper|[ée]teins|[ée]teignez|ferme|fermez|enl[eè]ve)$/,O=/^(musique|radio|vid[ée]o|youtube|son|chanson|ça|ca|tout|bruit|télé|tele)$/;
+  return w.some(x=>V.test(x))&&w.some(x=>O.test(x))}
+function doStop(){const was=(audio.getAttribute('src')&&!audio.paused)||$('yt').classList.contains('on');stopMusic();ytClose();syslog('Arrêt direct de la musique/vidéo');return was}
+
+// ================= FILET DE SÉCURITÉ MÉDIA =================
+async function mediaSafety(req,final){
+  if(!req||TOOLS_USED.some(t=>['youtube','musique','afficher','alerte_secours','demander_appel'].includes(t)))return final;
+  const wantsVideo=/\b(youtube|vid[ée]o|clip|dessins? anim[ée]s?|film|sketch|concert)\b/i.test(req);
+  const wantsPlay=/^\s*(mets|met|joue|lance|passe|montre)\b/i.test(req)||/\b(mets|joue|lance|montre)[- ]?(moi|nous)?\b/i.test(req);
+  if(!wantsVideo&&!wantsPlay)return final;
+  let q=req.replace(/\b(gabi|gaby|gab-?e|hey|hé|est-ce que|tu peux|peux-tu|pourrais-tu|s'il te pla[iî]t|s'il vous pla[iî]t|mets|met|joue|lance|passe|montre|moi|nous|une|un|des|la|le|les|vid[ée]os?|clips?|sur youtube|youtube|de|du)\b/gi,' ').replace(/[?!.,]/g,' ').replace(/\s+/g,' ').trim();
+  if(!q)return final;
+  syslog('Correction auto : l\'IA n\'a pas lancé la vidéo, je cherche « '+q+' »');
+  const r=await ytSearch(q);return r.startsWith('Lecture')?'Voilà : '+r.replace('Lecture de : ','')+'.':final}
+
+// ================= RÉVEIL LOCAL « GABI » (sans Google : MFCC + DTW) =================
+let KWS=ls('kws')||[];
+function down16(d,sr){const r=sr/16000,n=Math.floor(d.length/r),o=new Float32Array(n);for(let i=0;i<n;i++){let a=Math.floor(i*r),b=Math.floor((i+1)*r),s=0;for(let j=a;j<b;j++)s+=d[j];o[i]=s/Math.max(1,b-a)}return o}
+const MEL=(()=>{const N=512,nf=26,sr=16000,m=f=>2595*Math.log10(1+f/700),im=x=>700*(Math.pow(10,x/2595)-1);const lo=m(80),hi=m(7600),pts=[];for(let i=0;i<nf+2;i++)pts.push(Math.floor((N+1)*im(lo+(hi-lo)*i/(nf+1))/sr));
+  const fb=[];for(let k=1;k<=nf;k++){const f=new Float32Array(N/2+1);for(let j=pts[k-1];j<pts[k];j++)f[j]=(j-pts[k-1])/Math.max(1,pts[k]-pts[k-1]);for(let j=pts[k];j<pts[k+1];j++)f[j]=(pts[k+1]-j)/Math.max(1,pts[k+1]-pts[k]);fb.push(f)}return fb})();
+const HAM=(()=>{const w=new Float32Array(400);for(let i=0;i<400;i++)w[i]=.54-.46*Math.cos(2*Math.PI*i/399);return w})();
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+  for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const ur=re[i+j],ui=im[i+j],vr=re[i+j+len/2]*cr-im[i+j+len/2]*ci,vi=re[i+j+len/2]*ci+im[i+j+len/2]*cr;
+    re[i+j]=ur+vr;im[i+j]=ui+vi;re[i+j+len/2]=ur-vr;im[i+j+len/2]=ui-vi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
+function trimSig(x){const W=160,e=[];for(let i=0;i+W<=x.length;i+=W){let s=0;for(let j=i;j<i+W;j++)s+=x[j]*x[j];e.push(Math.sqrt(s/W))}
+  const mx=Math.max(...e,1e-9);let a=e.findIndex(v=>v>mx*.12),b=e.length-1-[...e].reverse().findIndex(v=>v>mx*.12);if(a<0)return x;return x.slice(Math.max(0,(a-3)*W),Math.min(x.length,(b+4)*W))}
+function mfcc(x){x=trimSig(x);const out=[];const p=new Float32Array(x.length);p[0]=x[0];for(let i=1;i<x.length;i++)p[i]=x[i]-.97*x[i-1];
+  for(let s=0;s+400<=p.length;s+=160){const re=new Float32Array(512),im=new Float32Array(512);for(let i=0;i<400;i++)re[i]=p[s+i]*HAM[i];fft(re,im);
+    const pw=new Float32Array(257);for(let k=0;k<257;k++)pw[k]=re[k]*re[k]+im[k]*im[k];
+    const lm=MEL.map(f=>{let e=0;for(let k=0;k<257;k++)e+=f[k]*pw[k];return Math.log(e+1e-10)});
+    const c=[];for(let q=1;q<=12;q++){let v=0;for(let m=0;m<26;m++)v+=lm[m]*Math.cos(Math.PI*q*(m+.5)/26);c.push(v)}out.push(c)}
+  if(!out.length)return out;for(let q=0;q<12;q++){let mu=0;out.forEach(f=>mu+=f[q]);mu/=out.length;out.forEach(f=>f[q]-=mu)}return out}
+function dtw(A,B){const n=A.length,m=B.length;if(!n||!m)return 1e9;if(Math.max(n,m)/Math.min(n,m)>2.2)return 1e9;
+  const band=Math.ceil(Math.max(n,m)*.45),INF=1e18;let prev=new Float64Array(m+1).fill(INF);prev[0]=0;
+  for(let i=1;i<=n;i++){const cur=new Float64Array(m+1).fill(INF);const jc=Math.round(i*m/n);
+    for(let j=Math.max(1,jc-band);j<=Math.min(m,jc+band);j++){let d=0;for(let q=0;q<12;q++){const t=A[i-1][q]-B[j-1][q];d+=t*t}d=Math.sqrt(d);cur[j]=d+Math.min(prev[j],cur[j-1],prev[j-1])}prev=cur}
+  return prev[m]/(n+m)}
+let kIn=false,kSeg=[],kPre=[],kSil=0,kSpeech=0,kQuiet=99,kQuietOK=false,kFloor=.01,kLast=0;
+function kwsFeed(d,sr,rms){
+  if(!KWS.length)return;const x=down16(d,sr),th=Math.max(.009,kFloor*3);
+  if(!kIn){if(rms>th){kIn=true;kSeg=[...kPre,x];kSpeech=1;kSil=0;kQuietOK=kQuiet>=4}else{kQuiet++;kFloor=kFloor*.95+rms*.05;kPre.push(x);if(kPre.length>2)kPre.shift()}return}
+  kSeg.push(x);if(rms>th){kSpeech++;kSil=0}else kSil++;
+  if(kSil>=4||kSeg.length>28){const ok=kQuietOK&&kSil>=4&&kSpeech>=3&&kSpeech<=22;const seg=kSeg;kIn=false;kSeg=[];kPre=[];kQuiet=kSil;
+    if(ok&&Date.now()-kLast>1500){const len=seg.reduce((a,b)=>a+b.length,0),sig=new Float32Array(len);let o=0;for(const c of seg){sig.set(c,o);o+=c.length}setTimeout(()=>kwsCheck(sig),0)}}}
+function kwsCheck(sig){
+  const f=mfcc(sig);if(f.length<12)return;const sens=parseFloat(CFG.kwsSens)||1.6;let ratio=1e9,best=0,lim=0;
+  KWS.forEach(p=>p.tpl.forEach(t=>{const dd=dtw(f,t),r=dd/(p.ref*sens);if(r<ratio){ratio=r;best=dd;lim=p.ref*sens}}));
+  const hit=ratio<1;syslog('Réveil local : '+(hit?'✅ « Gabi » reconnu':'non')+' (écart '+best.toFixed(1)+' / seuil '+lim.toFixed(1)+')');
+  if(hit&&recState==='idle'&&!busy&&!speaking){kLast=Date.now();activity();$('heard').textContent='👋 Oui ?';listenAudio(8000,true)}}
+function renderKws(){const d=$('kwsList');d.innerHTML='';if(!KWS.length){d.textContent='« Gabi » pas encore appris';return}
+  KWS.forEach((p,i)=>{const r=document.createElement('div');r.className='row';r.style.alignItems='center';r.style.margin='4px 0';const t=document.createElement('span');t.style.flex='1';t.textContent='🔊 « Gabi » par '+p.nom;
+    const b=document.createElement('button');b.textContent='Supprimer';b.onclick=()=>{KWS.splice(i,1);ls('kws',KWS);renderKws()};r.append(t,b);d.appendChild(r)})}
+$('kwsRec').onclick=async()=>{
+  const n=$('kwsNom').value.trim()||'Monique';if(!await ensureMic()){$('kwsMsg').textContent='Micro indisponible';return}if(AC2.state==='suspended')await AC2.resume();
+  pauseRec();const tpl=[];
+  for(let k=1;k<=3;k++){$('kwsMsg').textContent='Préparez-vous ('+k+'/3)...';await new Promise(r=>setTimeout(r,900));beep(880,.1);
+    $('kwsMsg').textContent='🔴 Dites « Gabi » maintenant ('+k+'/3)';enrollBuf=[];await new Promise(r=>setTimeout(r,2000));
+    const raw=enrollBuf;enrollBuf=null;const len=raw.reduce((a,b)=>a+b.length,0),all=new Float32Array(len);let o=0;for(const c of raw){all.set(c,o);o+=c.length}
+    const f=mfcc(down16(all,AC2.sampleRate));if(f.length<12||f.length>200){$('kwsMsg').textContent='Je n\'ai pas bien entendu, recommencez (parlez plus fort, près de la tablette)';releaseMic();return}tpl.push(f)}
+  const ds=[dtw(tpl[0],tpl[1]),dtw(tpl[0],tpl[2]),dtw(tpl[1],tpl[2])].filter(v=>v<1e8);if(!ds.length){$('kwsMsg').textContent='Les 3 essais sont trop différents, recommencez';releaseMic();return}
+  const ref=ds.reduce((a,b)=>a+b,0)/ds.length;KWS=KWS.filter(p=>p.nom.toLowerCase()!==n.toLowerCase());KWS.push({nom:n,tpl,ref});
+  try{ls('kws',KWS)}catch(_){}renderKws();$('kwsMsg').textContent='✅ « Gabi » appris pour '+n+'. Mettez « Réveil vocal » sur local et enregistrez.';releaseMic();resumeRec()};
+
+// ================= VOIX CONNUES =================
+function renderVoix(){const d=$('voixList');d.innerHTML='';if(!VOIX.length){d.textContent='Aucune voix enregistrée';return}
+  VOIX.forEach((v,i)=>{const r=document.createElement('div');r.className='row';r.style.alignItems='center';r.style.margin='4px 0';
+    const t=document.createElement('span');t.textContent='🗣️ '+v.nom;t.style.flex='1';const b=document.createElement('button');b.textContent='Supprimer';
+    b.onclick=()=>{VOIX.splice(i,1);ls('voix',VOIX);renderVoix()};r.append(t,b);d.appendChild(r)})}
+$('cfgExport').onclick=async()=>{const data={cfg:CFG,kws:KWS,souv:SOUV,rem:REM.filter(x=>!x.done).map(({_h,...r})=>r)};
+  const code='GABE1:'+btoa(unescape(encodeURIComponent(JSON.stringify(data))));$('cfgBox2').value=code;
+  try{await navigator.clipboard.writeText(code);$('err').textContent='✅ Copié ! Envoie-le-toi (Telegram), puis colle-le sur la tablette.'}catch(_){$('cfgBox2').select();$('err').textContent='Sélectionne le texte ci-dessus et copie-le.'}};
+$('cfgImport').onclick=async()=>{let t=$('cfgBox2').value.trim();if(!t){try{t=(await navigator.clipboard.readText()).trim()}catch(_){}}
+  if(!t.startsWith('GABE1:')){$('err').textContent='Colle d\'abord le code de transfert (il commence par GABE1:)';return}
+  try{const d=JSON.parse(decodeURIComponent(escape(atob(t.slice(6)))));CFG=Object.assign({},DEF,d.cfg||{});ls('cfg',CFG);
+    if(d.souv){SOUV=d.souv;ls('souv',SOUV)}if(d.kws){KWS=d.kws;ls('kws',KWS);renderKws()}if(d.rem){d.rem.forEach(r=>{if(!REM.some(x=>x.id===r.id)){REM.push(r);scheduleRem(r)}});saveRem()}
+    for(const k in F)$(F[k]).value=CFG[k]||'';$('s_souv').value=SOUV.map(x=>x.texte).join('\n');$('err').textContent='✅ Réglages importés et enregistrés.'}
+  catch(e){$('err').textContent='Code de transfert invalide ou incomplet'}};
+$('voixRec').onclick=async()=>{
+  const n=$('voixNom').value.trim();if(!n){$('voixMsg').textContent='Écris d\'abord le prénom';return}
+  if(VOIX.length>=5&&!VOIX.some(v=>v.nom.toLowerCase()===n.toLowerCase())){$('voixMsg').textContent='5 voix maximum : supprimes-en une';return}
+  if(!await ensureMic()){$('voixMsg').textContent='Micro indisponible';return}
+  if(AC2.state==='suspended')await AC2.resume();
+  const wasState=recState;recState='idle';pauseRec();enrollBuf=[];
+  for(let i=8;i>0;i--){$('voixMsg').textContent='🔴 '+n+', parlez normalement (racontez votre journée)... '+i;await new Promise(r=>setTimeout(r,1000))}
+  const wav=toWav(enrollBuf,AC2.sampleRate);enrollBuf=null;recState=wasState;releaseMic();resumeRec();
+  VOIX=VOIX.filter(v=>v.nom.toLowerCase()!==n.toLowerCase());VOIX.push({nom:n,wav});
+  try{ls('voix',VOIX);$('voixMsg').textContent='✅ Voix de '+n+' enregistrée';$('voixNom').value=''}catch(e){VOIX.pop();$('voixMsg').textContent='Mémoire pleine'}
+  renderVoix()};
+
+// ================= BOUTONS =================
+$('talkBtn').onclick=()=>{stopTTS();if(audioMode()){pauseRec();ensureMic().then(ok=>{if(ok)listenAudio(9000,true)});return}recBlocked=false;recPaused=false;if(rec&&recRunning)try{rec.abort()}catch(_){};setTimeout(startRec,150);listenCommand()};
+addEventListener('pointerdown',()=>{if(recBlocked){recBlocked=false;startRec()}});
+$('musicBtn').onclick=()=>{if(audio.src&&!audio.paused){stopMusic();say('J\'arrête la musique.')}else{const s=playRadio();if(s)say('Je mets '+s.nom+'.')}};
+$('lightBtn').onclick=()=>runTool('lumiere',{allumer:!$('light').classList.contains('on')});
+$('light').onclick=()=>runTool('lumiere',{allumer:false});
+$('cardClose').onclick=()=>$('card').classList.remove('on');
+cv.addEventListener('click',()=>$('talkBtn').onclick());
+$('start').onclick=async()=>{$('start').classList.remove('on');
+  if(audioMode()){await ensureMic();releaseMic();if(localWake()){$('heard').textContent=KWS.length?'Dites « Gabi »':'⚠️ Réveil local : apprenez d\'abord « Gabi » dans les réglages'}if(wakeOn()){recPaused=false;startRec();$('heard').textContent='Dites « Hey Gab-E »'}}else try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop())}catch(e){syslog('Micro : '+e.message)}
+  try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()}catch(_){}
+  try{if(navigator.wakeLock)await navigator.wakeLock.request('screen')}catch(_){}
+  state='ready';startRec();
+  const h=new Date().getHours();say((h<12?'Bonjour':h<18?'Bon après-midi':'Bonsoir')+nom()+(audioMode()?(wakeOn()||localWake()?' ! Je suis Gabi. Dites Gabi, ou touchez mon visage.':' ! Je suis Gabi. Touchez mon visage pour me parler.'):' ! Je suis Gabi. Appelez-moi quand vous voulez.'))};
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&navigator.wakeLock)try{await navigator.wakeLock.request('screen')}catch(_){}});
+
+(function(){const m=[];if(!TTS)m.push('la voix');if(!SR)m.push('l\'écoute');
+  if(m.length)$('compat').textContent='⚠️ Ce navigateur ne gère pas '+m.join(' ni ')+'. Ouvrez cette page dans Google Chrome (pas dans un aperçu ou une appli).';
+  if(location.protocol!=='https:'&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))$('compat').textContent+=(m.length?' ':'⚠️ ')+'Le micro demande une adresse https (ou localhost).';
+  if(location.protocol==='file:')$('compat').textContent=$('compat').textContent.replace('Le micro demande une adresse https (ou localhost).','Fichier local : OK sur PC dans Chrome, souvent bloqué sur Android.');})();
+
+// ================= RÉGLAGES (protégés par code) =================
+const F={prenom:'s_prenom',memo:'s_memo',ton:'s_ton',provider:'s_provider',ecoute:'s_ecoute',reveil:'s_reveil',kwsSens:'s_kwsSens',micGain:'s_micGain',key:'s_key',model:'s_model',wake:'s_wake',ville:'s_ville',lat:'s_lat',lon:'s_lon',contacts:'s_contacts',ntfy:'s_ntfy',inact:'s_inact',radios:'s_radios',yt:'s_yt',tg:'s_tg',pin:'s_pin'};
+$('gear').onclick=()=>{$('settings').classList.add('on');$('pinBox').style.display='';$('cfgBox').style.display='none';$('pin').value='';$('pinErr').textContent=''};
+$('pinCancel').onclick=()=>$('settings').classList.remove('on');
+$('pinOk').onclick=()=>{if($('pin').value!==CFG.pin){$('pinErr').textContent='Code incorrect';return}
+  $('pinBox').style.display='none';$('cfgBox').style.display='';for(const k in F)$(F[k]).value=CFG[k]||'';$('s_souv').value=SOUV.map(x=>x.texte).join('\n');renderVoix();renderKws();$('kwsMsg').textContent='';$('voixMsg').textContent='';$('err').textContent=''};
+$('pin').oninput=()=>$('pinErr').textContent='';
+$('s_cancel').onclick=()=>$('settings').classList.remove('on');
+function readForm(){const n={};for(const k in F)n[k]=$(F[k]).value.trim();return n}
+$('s_save').onclick=()=>{const n=readForm();
+  n.provider=(n.provider||'gemini').toLowerCase().trim();
+  n.reveil=(n.reveil||'oui').toLowerCase().trim();if(!['oui','non','local'].includes(n.reveil)){$('err').textContent='Réveil vocal : écrire oui, local ou non';return}
+  if(n.kwsSens&&!(parseFloat(n.kwsSens.replace(',','.'))>0)){$('err').textContent='Sensibilité : un nombre entre 1 et 2,5';return}if(n.kwsSens)n.kwsSens=n.kwsSens.replace(',','.');
+  n.ecoute=(n.ecoute||'audio').toLowerCase().trim();if(!['audio','chrome'].includes(n.ecoute)){$('err').textContent='Écoute : écrire audio ou chrome';return}
+  if(!['gemini','anthropic'].includes(n.provider)){$('err').textContent='Fournisseur : écrire gemini ou anthropic';return}
+  if(n.key&&n.provider==='gemini'&&n.key.length<20){$('err').textContent='Clé Gemini trop courte : recopiez-la en entier';return}
+  if(n.key&&n.provider==='anthropic'&&!n.key.startsWith('sk-')){$('err').textContent='Une clé Anthropic commence par sk-';return}
+  if(!n.model||(n.provider==='gemini')!==n.model.startsWith('gemini'))n.model=n.provider==='gemini'?'gemini-flash-lite-latest':'claude-haiku-5-5';
+  if(isNaN(parseFloat(n.lat))||isNaN(parseFloat(n.lon))){$('err').textContent='Latitude / longitude invalides';return}
+  if(!/^\d{4,8}$/.test(n.pin)){$('err').textContent='Le code doit faire 4 à 8 chiffres';return}
+  if(n.inact&&isNaN(parseFloat(n.inact))){$('err').textContent='Durée d\'inactivité invalide';return}
+  const lines=$('s_souv').value.split('\n').map(t=>t.trim()).filter(Boolean);SOUV=lines.map(t=>SOUV.find(x=>x.texte===t)||{date:new Date().toISOString(),texte:t});ls('souv',SOUV);
+  CFG=Object.assign({},DEF,n);ls('cfg',CFG);$('err').textContent='';syslog('Réglages enregistrés');$('settings').classList.remove('on')};
+$('tgFind').onclick=async()=>{const t=$('s_tg').value.trim();if(!t){$('err').textContent='Colle d\'abord le jeton du bot';return}
+  try{const d=await (await fetch(`https://api.telegram.org/bot${t}/getUpdates`)).json();
+    if(!d.ok){$('err').textContent='Jeton refusé : '+(d.description||'');return}
+    const ids={};(d.result||[]).forEach(u=>{const m=u.message||u.edited_message;if(m&&m.chat)ids[m.chat.id]=(m.chat.first_name||m.chat.title||'')+' '+(m.chat.last_name||'')});
+    const l=Object.entries(ids);if(!l.length){$('err').textContent='Aucun message : chaque proche doit d\'abord envoyer « bonjour » au bot dans Telegram, puis réessayez.';return}
+    l.forEach(([id,n])=>syslog('ID Telegram de '+n.trim()+' : à écrire  '+n.trim().split(' ')[0]+'|tg:'+id));$('err').textContent='ID trouvés : voir le journal ci-dessous'}
+  catch(e){$('err').textContent='Telegram injoignable : '+e.message}};
+$('testNtfy').onclick=async()=>{const n=readForm();const old=CFG;CFG=Object.assign({},DEF,n);
+  if(!contacts().length){$('err').textContent='Ajoute au moins un proche (Nom|sujet)';CFG=old;return}
+  $('err').textContent='';const r=await notify('Test Gab-E : ceci est un essai, tout va bien.',false);CFG=old;syslog(r)};
+Object.values(F).forEach(id=>$(id).addEventListener('input',()=>$('err').textContent=''));
+</script>
+</body>
+</html>
