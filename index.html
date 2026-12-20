@@ -57,7 +57,7 @@ html,body{margin:0;height:100%;background:#0b1424;color:#e4f3ff;font-family:syst
 <div id="clock"></div><div id="date"></div><div id="heard"></div>
 <div id="sub"></div>
 <button id="gear" aria-label="Réglages">⚙️</button>
-<div id="copy">© Gabriel Combris · v20.12-b</div>
+<div id="copy">© Gabriel Combris · v20.12-c</div>
 <div id="bar">
   <button class="big" id="talkBtn">🎤 Parler</button>
   <button class="big" id="musicBtn">🎵 Musique</button>
@@ -290,7 +290,7 @@ let AC=null;function beep(f=660,d=.15,n=1){try{AC=AC||new AudioContext();for(let
 const audio=new Audio();let musicVol=1;audio.volume=musicVol;
 function duck(on){audio.volume=on?Math.min(.2,musicVol):musicVol}
 function radios(){return CFG.radios.split('\n').map(l=>l.split('|')).filter(a=>a.length>=2).map(a=>({nom:a[0].trim(),url:a.slice(1).join('|').trim()}))}
-let radioQ=[],radioCur=null,radioTO=null,radioU=null;
+let radioQ=[],radioCur=null,radioTO=null,radioU=null,radioPending=null;
 function radioFail(u,why){if(u&&u===radioU)radioNext(why)}
 // une page https ne peut pas lire un flux http : on force https et on essaie plusieurs adresses
 const toHttps=u=>String(u||'').trim().replace(/^http:\/\//i,'https://');
@@ -300,7 +300,7 @@ function radioNext(why){clearTimeout(radioTO);radioU=null;if(why)syslog('Flux re
   syslog('Radio : '+radioCur.nom+' → '+u);radioU=u;audio.src=u;
   radioTO=setTimeout(()=>{if(audio.paused||audio.readyState<3)radioFail(u,'délai dépassé')},9000);
   audio.play().then(()=>{clearTimeout(radioTO);syslog('Radio en lecture')}).catch(e=>{
-    if(e.name==='NotAllowedError'){clearTimeout(radioTO);syslog('Radio bloquée : '+e.message);$('musicBtn').classList.remove('on');$('heard').textContent='⚠️ Radio bloquée : touchez 🎵 Musique'}
+    if(e.name==='NotAllowedError'){clearTimeout(radioTO);radioPending={...radioCur,url:u,alts:radioQ.slice()};radioU=null;syslog('Radio en attente d\'un toucher (Chrome)');$('musicBtn').classList.remove('on');$('heard').textContent='👆 Touchez l\'écran pour lancer la radio'}
     else radioFail(u,e.message)})}
 function playRadio(name){const list=radios();const s=list.find(r=>name&&r.nom.toLowerCase().includes(name.toLowerCase()))||list[0];return s?playUrl(s):null}
 async function findRadio(name){
@@ -318,7 +318,7 @@ async function findRadio(name){
   syslog(reached?'Aucune radio trouvée pour « '+name+' »':'Annuaire des radios injoignable (bloqueur de pub / antivirus / box ?)');
   return null}
 audio.onerror=()=>{if(audio.getAttribute('src'))radioFail(audio.getAttribute('src'),'illisible')};
-function stopMusic(){clearTimeout(radioTO);radioQ=[];radioU=null;audio.pause();audio.removeAttribute('src');$('musicBtn').classList.remove('on')}
+function stopMusic(){radioPending=null;clearTimeout(radioTO);radioQ=[];radioU=null;audio.pause();audio.removeAttribute('src');$('musicBtn').classList.remove('on')}
 
 // ================= YOUTUBE =================
 let TOOLS_USED=[];let ytList=[],ytIdx=0,ytUserPause=false;
@@ -702,6 +702,15 @@ $('voixRec').onclick=async()=>{
 // ================= BOUTONS =================
 $('talkBtn').onclick=()=>{stopTTS();if(audioMode()){pauseRec();ensureMic().then(ok=>{if(ok)listenAudio(9000,true)});return}recBlocked=false;recPaused=false;if(rec&&recRunning)try{rec.abort()}catch(_){};setTimeout(startRec,150);listenCommand()};
 addEventListener('pointerdown',()=>{if(recBlocked){recBlocked=false;startRec()}});
+// Chrome bloque le son lancé sans toucher l'écran : au 1er toucher on « débloque » le lecteur une fois pour toutes
+const SILENCE='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+let audioUnlocked=false;
+function unlockAudio(){
+  if(radioPending){const s=radioPending;radioPending=null;playUrl(s);audioUnlocked=true;return}
+  if(audioUnlocked||audio.getAttribute('src'))return;
+  try{audio.src=SILENCE;audio.play().then(()=>{audio.pause();audio.removeAttribute('src');audioUnlocked=true;syslog('Son débloqué')}).catch(()=>{})}catch(_){}
+  try{AC=AC||new AudioContext();if(AC.state==='suspended')AC.resume()}catch(_){}}
+['pointerdown','touchend','click'].forEach(ev=>addEventListener(ev,unlockAudio,true));
 $('musicBtn').onclick=()=>{if(audio.src&&!audio.paused){stopMusic();say('J\'arrête la musique.')}else{const s=playRadio();if(s)say('Je mets '+s.nom+'.')}};
 $('lightBtn').onclick=()=>runTool('lumiere',{allumer:!$('light').classList.contains('on')});
 $('light').onclick=()=>runTool('lumiere',{allumer:false});
